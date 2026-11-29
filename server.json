@@ -2,15 +2,20 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.OwenScheuer/paceva-garmin",
   "title": "Paceva for Garmin",
-  "description": "Your own Garmin Connect data: sleep, HRV, Body Battery and activities. Local, read-only.",
-  "repository": { "url": "https://github.com/OwenScheuer/paceva-garmin-mcp", "source": "github" },
+  "description": "Your own Garmin Connect data: sleep, HRV, Body Battery and activities. Read-only; local, or hosted for ChatGPT.",
+  "repository": {
+    "url": "https://github.com/OwenScheuer/paceva-garmin-mcp",
+    "source": "github"
+  },
   "version": "0.1.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "paceva-garmin-mcp",
       "version": "0.1.0",
-      "transport": { "type": "stdio" },
+      "transport": {
+        "type": "stdio"
+      },
       "environmentVariables": [
         {
           "name": "GARMIN_PERSONAL_API_KEY",
@@ -19,6 +24,12 @@
           "isSecret": true
         }
       ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://paceva.app/mcp"
     }
   ]
 }

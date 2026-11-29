@@ -1,4 +1,3 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { compact } from "./compact.js";
 import { GarminError, type GarminClient, KEY_PAGE } from "./garmin.js";
@@ -120,7 +119,31 @@ async function part(fn: () => Promise<unknown>): Promise<unknown> {
 
 const READ = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
 
-export function registerTools(server: McpServer, client: GarminClient | null): void {
+/**
+ * Anything with an MCP `registerTool`: the SDK's McpServer here, or the
+ * hosted server on paceva.app (a newer SDK with the same call).
+ */
+export type ToolHost = { registerTool: (...args: never[]) => unknown };
+
+/**
+ * Where a tool call's Garmin client comes from: one fixed client (local), or
+ * looked up per call from the request (hosted, where each caller brings a key).
+ * The resolver gets the SDK's second callback argument as is.
+ */
+export type ClientSource = GarminClient | null | ((ctx: unknown) => GarminClient | null | Promise<GarminClient | null>);
+
+export type ToolOptions = {
+  /** What a tool says when there's no key. Defaults to the local setup steps. */
+  noKey?: string;
+};
+
+export function registerTools(
+  host: ToolHost,
+  source: ClientSource,
+  options: ToolOptions = {},
+): void {
+  const noKey = options.noKey ?? NO_KEY;
+  const register = host.registerTool.bind(host) as unknown as (...args: unknown[]) => unknown;
   /** Every tool goes through here: no key, clear message; errors become text. */
   const tool = <S extends z.ZodRawShape>(
     name: string,
@@ -129,12 +152,13 @@ export function registerTools(server: McpServer, client: GarminClient | null): v
     shape: S,
     run: (g: GarminClient, args: z.infer<z.ZodObject<S>>) => Promise<Result>,
   ) =>
-    server.registerTool(
+    register(
       name,
-      { title, description, inputSchema: shape, annotations: { title, ...READ } },
+      { title, description, inputSchema: z.object(shape), annotations: { title, ...READ } },
       // The SDK has already validated args against `shape`.
-      (async (args: z.infer<z.ZodObject<S>>) => {
-        if (!client) return { content: [{ type: "text", text: NO_KEY }], isError: true };
+      (async (args: z.infer<z.ZodObject<S>>, ctx: unknown) => {
+        const client = typeof source === "function" ? await source(ctx) : source;
+        if (!client) return { content: [{ type: "text", text: noKey }], isError: true };
         try {
           return await run(client, args);
         } catch (err) {

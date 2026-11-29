@@ -25,6 +25,13 @@
   "bin": {
     "paceva-garmin-mcp": "dist/index.js"
   },
+  "exports": {
+    "./server": {
+      "types": "./dist/lib.d.ts",
+      "default": "./dist/lib.js"
+    },
+    "./package.json": "./package.json"
+  },
   "files": [
     "dist",
     "README.md",

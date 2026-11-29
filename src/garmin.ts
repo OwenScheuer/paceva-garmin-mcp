@@ -79,7 +79,11 @@ export type GarminClientOptions = {
   /** Where to cache the bearer token; null keeps it in memory only. */
   cacheFile?: string | null;
   now?: () => number;
+  /** What to tell the person when Garmin rejects the key. Defaults to the local setup command. */
+  badKeyHelp?: string;
 };
+
+export const LOCAL_BAD_KEY_HELP = `Create a new one at ${KEY_PAGE}, then run \`npx github:OwenScheuer/paceva-garmin-mcp --new-key\` in a terminal again.`;
 
 export class GarminClient {
   private readonly apiKey: string;
@@ -88,6 +92,7 @@ export class GarminClient {
   private readonly cacheFile: string | null;
   private readonly now: () => number;
   private readonly fingerprint: string;
+  private readonly badKeyHelp: string;
   private token: CachedToken | null = null;
   private pending: Promise<string> | null = null;
 
@@ -98,6 +103,7 @@ export class GarminClient {
     this.fetchImpl = opts.fetch ?? fetch;
     this.cacheFile = opts.cacheFile === undefined ? tokenCacheFile() : opts.cacheFile;
     this.now = opts.now ?? Date.now;
+    this.badKeyHelp = opts.badKeyHelp ?? LOCAL_BAD_KEY_HELP;
     // The cache only serves the key (and server) it was made for.
     this.fingerprint = createHash("sha256").update(`${this.baseUrl}\0${this.apiKey}`).digest("hex");
   }
@@ -158,7 +164,7 @@ export class GarminClient {
     // A deleted key gets a 404 here, not a 401, so treat any 4xx as a bad key.
     if (res.status >= 400 && res.status < 500 && res.status !== 429) {
       throw new GarminError(
-        `Garmin didn't accept your Personal API key. It may have expired or been deleted. Create a new one at ${KEY_PAGE}, then run \`npx github:OwenScheuer/paceva-garmin-mcp --new-key\` in a terminal again.`,
+        `Garmin didn't accept your Personal API key. It may have expired or been deleted. ${this.badKeyHelp}`,
         res.status === 403 ? 403 : 401,
       );
     }
