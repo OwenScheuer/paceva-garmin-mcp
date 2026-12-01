@@ -44,9 +44,10 @@ ChatGPT only connects to servers on the internet, so paceva.app runs this same s
 https://paceva.app/mcp
 ```
 
-1. In ChatGPT on the web, add a custom MCP connector (Settings › Apps, or Plugins › Create; some plans need **Developer mode** on first). Name it *Paceva for Garmin*, paste the address and choose **OAuth**.
-2. A paceva.app page opens. Paste your Garmin key and select **Connect**.
-3. Switch the connector on in a chat and ask away.
+1. Open [chatgpt.com/plugins](https://chatgpt.com/plugins), select **+** and **Add custom MCP server** (on some accounts it's **Create MCP App**). If the + menu only offers *Create plugin* and *Upload plugin*, turn on **Developer mode** at [Settings › Security](https://chatgpt.com/settings/security) and reload.
+2. Name it *Paceva for Garmin*, paste the address as the **Server URL**, choose **OAuth**, accept the warning and select **Create as a plugin**.
+3. A paceva.app page opens. Paste your Garmin key and select **Connect**.
+4. Install the plugin, then type **@** in a chat, pick Paceva for Garmin and ask away.
 
 There's no Paceva account and nothing is stored. Paceva checks the key with Garmin, then encrypts it (AES-256-GCM) inside the OAuth tokens ChatGPT holds; only paceva.app can open them. Each tool call opens the token, asks Garmin and forgets. The same URL works in any other app that takes a remote MCP server with OAuth.
 
