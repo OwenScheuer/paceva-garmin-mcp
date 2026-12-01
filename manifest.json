@@ -3,7 +3,7 @@
   "manifest_version": "0.3",
   "name": "paceva-garmin",
   "display_name": "Paceva for Garmin",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Your own Garmin Connect data in Claude: sleep, HRV, Body Battery, stress and activities. Free, local, read-only.",
   "long_description": "Uses Garmin's Personal API key to read your own Garmin Connect data on your computer. Nothing goes through Paceva's servers: Claude talks to this extension, and the extension talks to Garmin. Create a key at https://connect.garmin.com/app/settings/personalApiToken and paste it when Claude asks.",
   "author": { "name": "Owen Scheuer", "url": "https://paceva.app" },

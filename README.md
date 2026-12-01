@@ -25,7 +25,7 @@ Ask Claude, ChatGPT or any MCP app about your own Garmin data: sleep, HRV, Body 
 Needs [Node.js](https://nodejs.org) 20 or newer. In a terminal:
 
 ```sh
-npx github:OwenScheuer/paceva-garmin-mcp
+npx paceva-garmin-mcp
 ```
 
 It opens Garmin for you, picks up the key once you've copied it, checks it with Garmin, and adds itself to **Claude Desktop, Claude Code, Cursor and Windsurf**, whichever you have. Restart the app and ask away.
@@ -33,7 +33,7 @@ It opens Garmin for you, picks up the key once you've copied it, checks it with 
 For any other MCP app, add this to its MCP servers:
 
 ```json
-"garmin": { "command": "npx", "args": ["-y", "github:OwenScheuer/paceva-garmin-mcp"] }
+"garmin": { "command": "npx", "args": ["-y", "paceva-garmin-mcp"] }
 ```
 
 ### ChatGPT (hosted)
@@ -51,7 +51,7 @@ https://paceva.app/mcp
 
 There's no Paceva account and nothing is stored. Paceva checks the key with Garmin, then encrypts it (AES-256-GCM) inside the OAuth tokens ChatGPT holds; only paceva.app can open them. Each tool call opens the token, asks Garmin and forgets. The same URL works in any other app that takes a remote MCP server with OAuth.
 
-New key later? `npx github:OwenScheuer/paceva-garmin-mcp --new-key`. Check it's working: `npx github:OwenScheuer/paceva-garmin-mcp check`.
+New key later? `npx paceva-garmin-mcp --new-key`. Check it's working: `npx paceva-garmin-mcp check`.
 
 ## What it can read
 
@@ -86,8 +86,8 @@ Garmin's Personal API is for your own data. Each person uses their own key; plea
 
 ## Troubleshooting
 
-- **"Garmin didn't accept your Personal API key"**: it expired or was deleted. Run `npx github:OwenScheuer/paceva-garmin-mcp --new-key`. (For the Claude Desktop extension, update the key in Settings › Extensions.)
-- **"No Garmin Personal API key found"**: run `npx github:OwenScheuer/paceva-garmin-mcp` in a terminal.
+- **"Garmin didn't accept your Personal API key"**: it expired or was deleted. Run `npx paceva-garmin-mcp --new-key`. (For the Claude Desktop extension, update the key in Settings › Extensions.)
+- **"No Garmin Personal API key found"**: run `npx paceva-garmin-mcp` in a terminal.
 - **"Garmin is rate-limiting requests"**: wait a minute and ask again.
 
 ## Development

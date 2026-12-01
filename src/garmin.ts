@@ -83,7 +83,7 @@ export type GarminClientOptions = {
   badKeyHelp?: string;
 };
 
-export const LOCAL_BAD_KEY_HELP = `Create a new one at ${KEY_PAGE}, then run \`npx github:OwenScheuer/paceva-garmin-mcp --new-key\` in a terminal again.`;
+export const LOCAL_BAD_KEY_HELP = `Create a new one at ${KEY_PAGE}, then run \`npx paceva-garmin-mcp --new-key\` in a terminal again.`;
 
 export class GarminClient {
   private readonly apiKey: string;

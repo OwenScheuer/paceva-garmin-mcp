@@ -8,7 +8,7 @@ import { promisify } from "node:util";
 import { findApiKey, GarminClient, KEY_PAGE, saveApiKey } from "./garmin.js";
 
 /**
- * `npx github:OwenScheuer/paceva-garmin-mcp`, run in a terminal: the whole
+ * `npx paceva-garmin-mcp`, run in a terminal: the whole
  * setup in one go. Opens Garmin's key page, takes the key from the clipboard
  * once it's copied, checks it with Garmin, saves it, and adds the server to
  * every AI app it finds on this computer.
@@ -16,7 +16,7 @@ import { findApiKey, GarminClient, KEY_PAGE, saveApiKey } from "./garmin.js";
 
 const run = promisify(execFile);
 
-export const PACKAGE = "github:OwenScheuer/paceva-garmin-mcp";
+export const PACKAGE = "paceva-garmin-mcp";
 export const SERVER = { command: "npx", args: ["-y", PACKAGE] };
 export const SERVER_NAME = "garmin";
 

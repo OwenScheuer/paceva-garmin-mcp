@@ -1,6 +1,6 @@
 {
   "name": "paceva-garmin-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Free, local MCP server for your own Garmin Connect data (sleep, HRV, Body Battery, activities) using Garmin's Personal API key.",
   "license": "MIT",
   "author": "Owen Scheuer",

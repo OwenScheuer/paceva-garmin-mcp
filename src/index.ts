@@ -28,13 +28,13 @@ async function serve(): Promise<void> {
   );
   registerTools(server, client);
   await server.connect(new StdioServerTransport());
-  if (!key) console.error(`paceva-garmin-mcp: no API key yet. Run in a terminal: npx github:OwenScheuer/paceva-garmin-mcp`);
+  if (!key) console.error(`paceva-garmin-mcp: no API key yet. Run in a terminal: npx paceva-garmin-mcp`);
 }
 
 async function check(): Promise<void> {
   const key = await findApiKey();
   if (!key) {
-    console.error("No key found. Run in a terminal: npx github:OwenScheuer/paceva-garmin-mcp");
+    console.error("No key found. Run in a terminal: npx paceva-garmin-mcp");
     process.exitCode = 1;
     return;
   }
