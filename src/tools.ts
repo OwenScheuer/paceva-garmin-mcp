@@ -24,9 +24,12 @@ const isoDate = z
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD")
   .refine((s) => !Number.isNaN(Date.parse(`${s}T00:00:00Z`)), "Not a real date");
 
-const day = isoDate.optional().describe("Calendar date, YYYY-MM-DD. Defaults to today.");
-const start = isoDate.describe("First day, YYYY-MM-DD.");
-const end = isoDate.optional().describe("Last day, YYYY-MM-DD, inclusive. Defaults to today.");
+const day = isoDate.optional().describe("Calendar date, YYYY-MM-DD, in the user's time zone. Defaults to today.");
+const first = isoDate
+  .optional()
+  .describe("The day or night to read, YYYY-MM-DD; with end_date, the first day of the range. Defaults to today.");
+const start = isoDate.describe("First day of the range, YYYY-MM-DD, on or before end_date.");
+const end = isoDate.optional().describe("Last day of the range, YYYY-MM-DD, inclusive. Defaults to today.");
 const series = z
   .boolean()
   .optional()
@@ -170,7 +173,7 @@ export function registerTools(
   tool(
     "get_daily_overview",
     "Daily overview",
-    "One day from Garmin in one call: the daily summary (steps, resting heart rate, stress, calories, intensity minutes), the night's sleep, overnight HRV and Body Battery.",
+    "Everything for one day in a single call: Garmin's daily summary (steps, resting heart rate, stress, calories, intensity minutes), that night's sleep, overnight HRV and Body Battery. Use it first for questions about one day, such as \"how was yesterday?\" or \"am I recovered today?\". For trends across days, use get_daily_summaries, get_sleep, get_hrv or get_body_battery with a date range instead. Returns date, summary, sleep, hrv and bodyBattery; a part Garmin can't provide is marked unavailable and the rest still returns.",
     { date: day, include_series: series },
     async (g, { date, include_series }) => {
       const d = date ?? today();
@@ -189,7 +192,7 @@ export function registerTools(
   tool(
     "get_daily_summaries",
     "Daily summaries",
-    `Daily totals for a range of days: steps, distance, calories, resting heart rate, stress, intensity minutes, floors. Up to ${MAX_RANGE_DAYS} days per call.`,
+    `Garmin's daily totals for each day in a range: steps, distance, calories, resting heart rate, stress, intensity minutes and floors. Use it for trends and comparisons across days or weeks. For a single day with sleep and HRV, use get_daily_overview; for workouts, use get_training_log. Up to ${MAX_RANGE_DAYS} days per call; split longer periods. Returns one record per day.`,
     { start_date: start, end_date: end },
     async (g, a) => {
       const [s, e] = range(a.start_date, a.end_date);
@@ -200,8 +203,8 @@ export function registerTools(
   tool(
     "get_sleep",
     "Sleep",
-    "Sleep for one night (stages, score, overnight heart rate, respiration) or, with an end_date, a nightly summary per day across a range. A night is filed under the date you woke up.",
-    { start_date: day, end_date: end, include_series: series },
+    `Sleep from Garmin. With no end_date: one night in detail (sleep stages, sleep score, overnight heart rate and respiration); with no dates at all, last night. With an end_date: one summary per night across the range, up to ${MAX_RANGE_DAYS} nights, for trends. A night is filed under the date the user woke up. For overnight HRV, use get_hrv.`,
+    { start_date: first, end_date: end, include_series: series },
     async (g, a) => {
       if (!a.end_date) {
         return ok(
@@ -220,8 +223,8 @@ export function registerTools(
   tool(
     "get_hrv",
     "Heart rate variability",
-    "Overnight HRV: for one night, the summary and readings; with an end_date, the nightly average, weekly average, baseline and status for each day in a range.",
-    { start_date: day, end_date: end, include_series: series },
+    `Overnight heart rate variability (HRV). With no end_date: one night's summary and readings; with no dates at all, last night. With an end_date: for each night in the range (up to ${MAX_RANGE_DAYS}), the nightly average, weekly average, baseline and Garmin's HRV status. Use it for recovery and HRV trend questions; for sleep stages and score, use get_sleep.`,
+    { start_date: first, end_date: end, include_series: series },
     async (g, a) => {
       if (!a.end_date) return ok(await g.get(`/hrv-service/hrv/${a.start_date ?? today()}`), a.include_series);
       const [s, e] = range(a.start_date ?? a.end_date, a.end_date);
@@ -232,8 +235,8 @@ export function registerTools(
   tool(
     "get_body_battery",
     "Body Battery",
-    "Garmin Body Battery per day: charged, drained, highest and lowest, for one day or a range.",
-    { start_date: day, end_date: end, include_series: series },
+    `Garmin Body Battery, its 0–100 energy estimate, per day: amount charged, amount drained, highest and lowest. Give start_date alone for one day, add end_date for a range of up to ${MAX_RANGE_DAYS} days, or no dates for today. Set include_series for the readings through the day. For the stress that drains it, use get_stress or get_daily_summaries.`,
+    { start_date: first, end_date: end, include_series: series },
     async (g, a) => {
       const [s, e] = range(a.start_date ?? today(), a.end_date ?? a.start_date);
       return ok(
@@ -246,7 +249,7 @@ export function registerTools(
   tool(
     "get_stress",
     "Stress",
-    "Average and maximum all-day stress per day over a range.",
+    `Garmin's all-day stress level (0–100) per day across a range: the daily average and maximum. Up to ${MAX_RANGE_DAYS} days per call. Use it when the question is only about stress over time; get_daily_summaries has the same daily stress alongside steps and heart rate, and get_daily_overview covers a single day.`,
     { start_date: start, end_date: end },
     async (g, a) => {
       const [s, e] = range(a.start_date, a.end_date);
@@ -257,7 +260,7 @@ export function registerTools(
   tool(
     "get_steps",
     "Steps",
-    "Steps, distance and step goal per day over a range.",
+    `Steps per day across a range, with distance and the day's step goal. Up to ${MAX_RANGE_DAYS} days per call. Use it for step counts and goal streaks; for steps together with calories, heart rate and stress, use get_daily_summaries.`,
     { start_date: start, end_date: end },
     async (g, a) => {
       const [s, e] = range(a.start_date, a.end_date);
@@ -268,7 +271,7 @@ export function registerTools(
   tool(
     "get_heart_rate",
     "Heart rate (one day)",
-    "One day's heart rate: resting, minimum, maximum, the 7-day resting average, and (with include_series) the readings through the day.",
+    "One day's heart rate: resting, minimum and maximum, plus Garmin's 7-day resting average. Defaults to today. Set include_series for the readings through the day; otherwise they're summarized. For resting heart rate across many days, use get_daily_summaries; for heart rate during a workout, use get_activity.",
     { date: day, include_series: series },
     async (g, a) =>
       ok(await g.get("/wellness-service/wellness/dailyHeartRate", { date: a.date ?? today() }), a.include_series),
@@ -277,7 +280,7 @@ export function registerTools(
   tool(
     "get_spo2",
     "Pulse Ox",
-    "Blood oxygen (SpO2) for one day, with altitude acclimation where the watch reports it.",
+    "Blood oxygen (Pulse Ox, SpO2) for one day, with altitude acclimation where the watch reports it. Defaults to today. Set include_series for the individual readings. Only watches with Pulse Ox switched on record it; otherwise Garmin returns no data for the day.",
     { date: day, include_series: series },
     async (g, a) =>
       ok(await g.get(`/wellness-service/wellness/daily/spo2acclimation/${a.date ?? today()}`), a.include_series),
@@ -286,11 +289,11 @@ export function registerTools(
   tool(
     "list_activities",
     "List activities",
-    "Recorded activities, newest first: type, start time, duration, distance, heart rate, power, pace and training effect. Filter by date range or type (for example running, cycling, lap_swimming, strength_training). Use get_activity for one activity in full.",
+    "Browse recorded activities, newest first, one row each: activityId, type, start time, duration, distance, heart rate, power, pace and training effect. Filter by date range and Garmin activity type (for example running, cycling, lap_swimming, strength_training), and page with limit and offset. Use it to find an activityId for get_activity. To analyse every workout in a period at once (volume, race predictions, FTP), use get_training_log instead.",
     {
-      start_date: isoDate.optional().describe("Earliest day, YYYY-MM-DD."),
-      end_date: isoDate.optional().describe("Latest day, YYYY-MM-DD."),
-      activity_type: z.string().optional().describe("Garmin activity type key, e.g. running, cycling."),
+      start_date: isoDate.optional().describe("Earliest day, YYYY-MM-DD. Omit to search all history."),
+      end_date: isoDate.optional().describe("Latest day, YYYY-MM-DD, inclusive. Omit for up to today."),
+      activity_type: z.string().optional().describe("Garmin activity type key, for example running, cycling, lap_swimming. Omit for all types."),
       limit: z.number().int().min(1).max(100).optional().describe("How many, 1–100. Default 20."),
       offset: z.number().int().min(0).optional().describe("Skip this many, for paging. Default 0."),
     },
@@ -309,7 +312,7 @@ export function registerTools(
   tool(
     "get_training_log",
     "Training log",
-    `Every activity in a period, with the main fields from Garmin's activity list under Garmin's own names and values: distance (m), duration (s), speed (m/s), grade-adjusted speed, elevation, heart rate, cadence, power and power curve (maxAvgPower_<seconds>), TSS, intensity factor, training effect and load, fastest splits (fastestSplit_<metres>, in seconds) and seconds per heart rate and power zone. Up to ${MAX_LOG_DAYS} days per call.`,
+    `Every activity in a period, compact, with the main fields from Garmin's activity list under Garmin's own names and values: distance (m), duration (s), speed (m/s), grade-adjusted speed, elevation, heart rate, cadence, power and power curve (maxAvgPower_<seconds>), TSS, intensity factor, training effect and load, fastest splits (fastestSplit_<metres>, in seconds) and seconds per heart rate and power zone. Use it for questions across many workouts: weekly volume, race predictions, FTP, fitness trends. For one activity's laps, use get_activity; to page through activities, use list_activities. Up to ${MAX_LOG_DAYS} days and ${MAX_LOG_ROWS} activities per call. Returns from, to, the activity count and one row per activity.`,
     {
       start_date: start,
       end_date: end,
@@ -342,12 +345,12 @@ export function registerTools(
   tool(
     "get_activity",
     "Activity details",
-    "One activity in full: summary, laps or splits where available, and with include_workouts the structured workout it followed.",
+    "One activity in full: Garmin's summary, laps or splits where available, and with include_workouts the structured workout it followed. Needs an activityId from list_activities or get_training_log. Use it to dig into a single session; for many sessions at once, use get_training_log.",
     {
       activity_id: z.union([z.number().int().positive(), z.string().regex(/^\d+$/)]).describe(
         "The activityId from list_activities.",
       ),
-      include_workouts: z.boolean().optional().describe("Also fetch the structured workout, if any."),
+      include_workouts: z.boolean().optional().describe("Also fetch the structured workout the activity followed, if any. Default false."),
     },
     async (g, a) => {
       const id = String(a.activity_id);
@@ -361,7 +364,7 @@ export function registerTools(
   tool(
     "get_profile",
     "Profile and zones",
-    "Profile settings from Garmin Connect (units, age, sex, height, weight and others) and heart rate zones.",
+    "The user's Garmin Connect profile settings (units, age, sex, height, weight and others) and heart rate zones. Takes no parameters. Use it to interpret other results correctly, for example the user's units or their heart rate zone boundaries.",
     {},
     async (g) => {
       const [settings, heartRateZones] = await Promise.all([
@@ -375,7 +378,7 @@ export function registerTools(
   tool(
     "get_weight",
     "Weight and body composition",
-    "Weigh-ins over a range, with body fat, muscle mass and BMI where a scale records them.",
+    `Weigh-ins across a range: weight, with body fat, muscle mass and BMI where a smart scale records them. Up to ${MAX_RANGE_DAYS} days per call. Only days with a weigh-in appear. For the weight setting in the profile, use get_profile.`,
     { start_date: start, end_date: end },
     async (g, a) => {
       const [s, e] = range(a.start_date, a.end_date);
@@ -386,7 +389,7 @@ export function registerTools(
   tool(
     "get_fitness_age",
     "Fitness age",
-    "Garmin's fitness age for a date.",
+    "Garmin's fitness age estimate for a date, as Garmin reports it, with the inputs it bases the estimate on where Garmin returns them. Defaults to today. Needs a watch that estimates fitness age; otherwise Garmin returns no data.",
     { date: day },
     async (g, a) => ok(await g.get(`/fitnessage-service/fitnessage/v2/${a.date ?? today()}`)),
   );
@@ -394,7 +397,7 @@ export function registerTools(
   tool(
     "get_hydration",
     "Hydration",
-    "Logged water intake against goal per day over a range.",
+    `Water intake logged in Garmin Connect per day across a range, against the daily hydration goal. Up to ${MAX_RANGE_DAYS} days per call. Only days the user logged water have values.`,
     { start_date: start, end_date: end },
     async (g, a) => {
       const [s, e] = range(a.start_date, a.end_date);
@@ -405,7 +408,7 @@ export function registerTools(
   tool(
     "get_food_log",
     "Food log",
-    "Foods logged in Garmin Connect for one day, with calories and macros.",
+    "Foods logged in Garmin Connect for one day, with calories and macronutrients. Defaults to today. Empty if the user doesn't log food in Garmin Connect. For calories burned, use get_daily_summaries.",
     { date: day },
     async (g, a) => ok(await g.get(`/nutrition-service/food/logs/${a.date ?? today()}`)),
   );
@@ -413,7 +416,7 @@ export function registerTools(
   tool(
     "get_menstrual_cycle",
     "Menstrual cycle",
-    "Cycle tracking for a date, if it's tracked in Garmin Connect.",
+    "Menstrual cycle tracking from Garmin Connect for a date: the cycle summary and that day's view. Defaults to today. Only returns data if the user tracks their cycle in Garmin Connect.",
     { date: day },
     async (g, a) => {
       const d = a.date ?? today();
